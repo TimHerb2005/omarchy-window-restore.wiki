@@ -1,0 +1,211 @@
+# Code Documentation
+
+Technical reference for the omarchy-window-restore codebase.
+
+## Repository Structure
+
+```
+omarchy-window-restore/
+├── bin/
+│   ├── hypr-close-window           # SUPER+W handler
+│   ├── hypr-restore-window         # SUPER+R handler
+│   ├── hypr-restore-all            # SUPER+SHIFT+R handler
+│   ├── hypr-restore-picker         # SUPER+ALT+R handler (walker menu)
+│   ├── hypr-restore-settings       # SUPER+CTRL+R handler (settings menu)
+│   ├── omarchy-install-window-restore   # Activates feature per user
+│   └── omarchy-uninstall-window-restore # Removes feature per user
+├── hooks/
+│   ├── omarchy-window-restore-update.hook  # alpm hook: re-runs install on upgrade
+│   ├── omarchy-window-restore-remove.hook  # installed by omarchy-install-window-restore
+│   └── omarchy-window-restore-remove.sh    # called by remove hook (root context)
+├── install.sh          # Manual install for git clone users
+├── uninstall.sh        # Manual uninstall for git clone users
+├── PKGBUILD            # AUR package definition
+└── .github/
+    ├── ISSUE_TEMPLATE/
+    │   ├── bug_report.md
+    │   └── feature_request.md
+    ├── CONTRIBUTING.md
+    ├── CODE_OF_CONDUCT.md
+    ├── SECURITY.md
+    └── PULL_REQUEST_TEMPLATE.md
+```
+
+## Cache Files
+
+All runtime state is stored in `~/.cache/`:
+
+| File | Format | Purpose |
+|---|---|---|
+| `hypr-window-history.json` | `[{class, args}]` | Relaunch mode: ordered history of closed windows |
+| `hypr-restore-hidden.json` | `[{address, class}]` | Hide mode: addresses of hidden windows |
+| `hypr-restore-mode` | plaintext `relaunch`/`hide` | Active mode |
+| `hypr-restore-config.json` | JSON object | All user settings |
+
+### Config Schema (`hypr-restore-config.json`)
+
+```json
+{
+  "max_windows": 5,
+  "excluded_classes": ["org.omarchy.btop"],
+  "pause_on_close": true,
+  "notifications_enabled": true,
+  "hide_workspace": 99
+}
+```
+
+| Key | Type | Default | Description |
+|---|---|---|---|
+| `max_windows` | int >= 1 | `5` | Max entries in history/hidden list |
+| `excluded_classes` | string[] | `["org.omarchy.btop"]` | Window classes skipped by close handler |
+| `pause_on_close` | bool | `true` | Pause media via playerctl when closing/hiding |
+| `notifications_enabled` | bool | `true` | Show notify-send desktop notifications |
+| `hide_workspace` | int >= 10 | `99` | Hyprland workspace used for hidden windows |
+
+---
+
+## Data Flow
+
+### SUPER+W (close)
+
+```
+hypr-close-window
+  get class, pid, address from hyprctl activewindow
+  check excluded_classes - if excluded: killactive, return
+  [Relaunch mode]
+    get_launch_args(class, pid) - read /proc/{pid}/cmdline
+      PWA? - ["omarchy-launch-webapp", "https://..."]
+      Browser? - ["omarchy-launch-browser"]
+      AppImage? - read /proc/{pid}/environ - $APPIMAGE path
+      default - raw cmdline args
+    prepend to history list, trim to max_windows
+    hyprctl dispatch killactive
+  [Hide mode]
+    sync_hidden(hide_ws) - clean up stale/orphan entries
+    if at max: close oldest hidden window
+    prepend {address, class} to hidden list
+    pause_media(class) if pause_on_close
+    hyprctl dispatch movetoworkspacesilent {hide_ws}
+```
+
+### SUPER+R (restore)
+
+```
+hypr-restore-window
+  [Relaunch mode]
+    pop first entry from history
+    launch(args)
+      omarchy-* - subprocess.Popen(args)
+      other - subprocess.Popen(["uwsm-app", "--"] + args)
+  [Hide mode]
+    sync_hidden(hide_ws)
+    pop first entry from hidden list
+    hyprctl dispatch movetoworkspace e+0,address:{addr}
+```
+
+---
+
+## Key Functions
+
+### `get_launch_args(window_class, pid)` in `hypr-close-window`
+
+Determines how to relaunch a window. Called only in Relaunch mode.
+
+1. **PWA detection**: Matches `chrome-{domain}__*-Default` class - returns `["omarchy-launch-webapp", "https://{domain}/"]`
+2. **Known browsers**: `chromium`, `google-chrome`, `brave-browser`, `microsoft-edge` - returns `["omarchy-launch-browser"]`
+3. **AppImage detection**: If `/proc/{pid}/cmdline` starts with `/tmp/.mount_`, reads `/proc/{pid}/environ` (null-separated) to find `APPIMAGE=...` - returns real path
+4. **Default**: Returns raw `/proc/{pid}/cmdline` as a list of args
+5. **Returns None** if the window is a Chromium helper process (`--type=` in cmdline)
+
+### `sync_hidden(hide_ws)` in all scripts
+
+Keeps the hidden list and actual hide workspace in sync. Called before every hide/restore operation.
+
+1. Gets all window addresses currently on `hide_ws` via `hyprctl clients -j`
+2. **Kills orphans**: windows on the hide workspace that are NOT in the tracked list
+3. **Removes stale entries**: entries whose address no longer exists on the hide workspace
+4. Saves the cleaned list and returns it
+
+### `pause_media(window_class)` in `hypr-close-window`
+
+Uses `playerctl -l` to find active media players. Filters to those whose name starts with the window class. Calls `playerctl -p {matched} pause`. Only fires if `pause_on_close: true`.
+
+### `launch(args)` in restore scripts
+
+- `args[0]` starts with `omarchy-`: calls directly via `subprocess.Popen(args)`
+- Otherwise: wraps with `uwsm-app --` for proper Wayland session integration
+
+---
+
+## Install / Uninstall Flow
+
+### `omarchy-install-window-restore`
+
+Run by the user after AUR install. Also auto-triggered on every upgrade by the alpm hook.
+
+1. Copies `hypr-*` scripts from `/usr/share/omarchy-window-restore-git/bin/` to `~/.local/bin/`
+2. Appends keybindings block to `~/.config/hypr/bindings.conf` (idempotent)
+3. Creates default `~/.cache/hypr-restore-config.json` (idempotent)
+4. Installs pacman remove hook to `/etc/pacman.d/hooks/` via sudo
+
+### `omarchy-uninstall-window-restore`
+
+1. Removes `hypr-*` scripts from `~/.local/bin/`
+2. Removes the `# Window Restore` block from `~/.config/hypr/bindings.conf` via inline Python
+3. Removes the pacman hook
+4. Deletes all cache files
+
+### ALPM Hooks
+
+| Hook | Trigger | Action |
+|---|---|---|
+| `omarchy-window-restore-update.hook` | Install/Upgrade | Runs `omarchy-install-window-restore` for all active users |
+| `omarchy-window-restore-remove.hook` | Remove | Runs `omarchy-uninstall-window-restore` for all active users |
+
+The remove hook is installed outside the package (via sudo) because hooks belonging to the package being removed are not executed during removal.
+
+---
+
+## Settings Menu (`hypr-restore-settings`)
+
+Uses [walker](https://github.com/abenz1267/walker) in `--dmenu` mode as the UI layer.
+
+### Menu Structure
+
+```
+main() - loops until ESC
+  Mode         - menu_mode()
+  Settings     - menu_settings() - loops until ESC (returns to main)
+    Max windows     - menu_max()
+    Exclusions      - menu_exclusions()
+    Pause on close  - menu_pause()
+    Notifications   - menu_notify()
+    Hide workspace  - menu_ws()
+  Bug report   - menu_bugreport()
+```
+
+ESC in walker `--dmenu` returns an empty string. Each loop checks `if not selected: return`.
+
+Config values are re-read at the top of each loop iteration so changes show immediately.
+
+---
+
+## PKGBUILD / AUR
+
+The package is a `-git` package. `pkgver()` generates version dynamically:
+
+```bash
+pkgver() {
+  cd "$srcdir/$pkgname"
+  printf "r%s.%s" "$(git rev-list --count HEAD)" "$(git rev-parse --short HEAD)"
+}
+# Example output: r50.530cc77
+```
+
+`.SRCINFO` must be updated manually when pushing to AUR since `makepkg --printsrcinfo` requires the source to be checked out.
+
+---
+
+## Python Compatibility
+
+All scripts target **Python 3.10+**. No third-party dependencies — only stdlib: `json`, `os`, `re`, `shlex`, `subprocess`, `datetime`.
