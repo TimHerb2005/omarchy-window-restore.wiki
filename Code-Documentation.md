@@ -11,7 +11,7 @@ omarchy-window-restore/
 │   ├── hypr-restore-window         # SUPER+R handler
 │   ├── hypr-restore-all            # SUPER+SHIFT+R handler
 │   ├── hypr-restore-picker         # SUPER+ALT+R handler (walker menu)
-│   ├── hypr-restore-settings       # SUPER+SHIFT+ALT+R handler (settings menu)
+│   ├── hypr-restore-settings       # SUPER+CTRL+D handler (settings menu)
 │   ├── omarchy-install-window-restore   # Activates feature per user
 │   └── omarchy-uninstall-window-restore # Removes feature per user
 ├── hooks/

@@ -7,8 +7,8 @@
 **Hide mode:** No windows are currently hidden on the hide workspace.
 
 **Fix:**
-1. Press `SUPER+SHIFT+ALT+R` → check current mode
-2. Press `SUPER+SHIFT+ALT+R` → ⚙ Settings → Exclusion list — check if the app is excluded
+1. Press `SUPER+CTRL+D` → check current mode
+2. Press `SUPER+CTRL+D` → ⚙ Settings → Exclusion list — check if the app is excluded
 3. Try closing a window with `SUPER+W`, then restoring with `SUPER+R`
 
 ---
@@ -90,7 +90,7 @@ python3 ~/.local/bin/hypr-restore-settings
 
 ## Generate a bug report
 
-Press `SUPER+SHIFT+ALT+R` → **🐛 Create bug report**
+Press `SUPER+CTRL+D` → **🐛 Create bug report**
 
 A file is generated in `~/Downloads/` with:
 - Package, Omarchy and Hyprland versions
