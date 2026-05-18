@@ -56,7 +56,7 @@ Common window classes:
 
 ## Adding an App to the Exclusion List
 
-1. Press `SUPER+CTRL+R` → **⚙ Settings** → **Exclusions**
+1. Press `SUPER+SHIFT+ALT+R` → **⚙ Settings** → **Exclusions**
 2. Choose **Pick from open windows** (easiest) or **Enter app ID manually**
 3. The app will be closed normally with `SUPER+W` but not saved to history
 
