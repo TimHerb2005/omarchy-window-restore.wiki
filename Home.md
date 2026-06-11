@@ -20,7 +20,7 @@ That's it. Hyprland reloads automatically — no restart needed.
 | `SUPER+R` | Restore last closed window |
 | `SUPER+SHIFT+R` | Restore all closed windows |
 | `SUPER+ALT+R` | Pick window to restore from a menu |
-| `SUPER+CTRL+D` | Settings (mode, config, bug report) |
+| `SUPER+D` | Settings (mode, config, bug report) |
 | `SUPER+ALT+W` | Close permanently *(no history)* |
 
 ## Wiki Pages

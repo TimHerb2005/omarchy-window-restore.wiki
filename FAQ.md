@@ -14,7 +14,7 @@
 - ✅ Instant restore (no relaunch delay)
 - ❌ Uses more RAM (process stays alive in the background)
 
-Switch at any time with `SUPER+CTRL+D` → **Mode**.
+Switch at any time with `SUPER+D` → **Mode**.
 
 ---
 
@@ -28,7 +28,7 @@ For state that must survive reboots, use **Relaunch mode** — apps restart fres
 
 ## Can I save more than 5 windows?
 
-Yes. Press `SUPER+CTRL+D` → **⚙ Settings** → **Max windows** and enter any number ≥ 1.
+Yes. Press `SUPER+D` → **⚙ Settings** → **Max windows** and enter any number ≥ 1.
 
 Be aware that in **Hide mode**, more hidden windows means more RAM usage, since all processes stay alive.
 
@@ -38,7 +38,7 @@ Be aware that in **Hide mode**, more hidden windows means more RAM usage, since 
 
 `org.omarchy.btop` (the system monitor) has no meaningful state to restore. It's a monitoring tool — just reopen it when needed. Saving it to history and relaunching it provides no benefit.
 
-You can remove it from the exclusion list if you prefer: `SUPER+CTRL+D` → ⚙ Settings → Exclusions → Remove entry.
+You can remove it from the exclusion list if you prefer: `SUPER+D` → ⚙ Settings → Exclusions → Remove entry.
 
 ---
 
@@ -46,7 +46,7 @@ You can remove it from the exclusion list if you prefer: `SUPER+CTRL+D` → ⚙ 
 
 In Hide mode, windows are moved to workspace **99** (invisible because it's so high). Hyprland supports virtually unlimited workspaces, so workspace 99 is never visible under normal use.
 
-You can change this number in `SUPER+CTRL+D` → ⚙ Settings → **Hide workspace**. Recommendation: use any number ≥ 50 to avoid conflicts with normal workspaces.
+You can change this number in `SUPER+D` → ⚙ Settings → **Hide workspace**. Recommendation: use any number ≥ 50 to avoid conflicts with normal workspaces.
 
 If you accidentally navigate to workspace 99 (e.g. via a script), you'll see your hidden windows. They won't harm anything — just navigate back.
 
