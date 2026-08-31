@@ -71,7 +71,8 @@ All runtime state is stored in `~/.cache/`:
 ```
 hypr-close-window
   get class, pid, address from hyprctl activewindow
-  check excluded_classes - if excluded: killactive, return
+  check excluded_classes - if excluded: pause_media(class) if pause_on_close,
+                            hl.dsp.window.close(), return
   [Relaunch mode]
     get_launch_args(class, pid) - read /proc/{pid}/cmdline
       PWA? - ["omarchy-launch-webapp", "https://..."]
@@ -79,14 +80,19 @@ hypr-close-window
       AppImage? - read /proc/{pid}/environ - $APPIMAGE path
       default - raw cmdline args
     prepend to history list, trim to max_windows
-    hyprctl dispatch killactive
+    hyprctl dispatch hl.dsp.window.close()
   [Hide mode]
     sync_hidden(hide_ws) - clean up stale/orphan entries
     if at max: close oldest hidden window
     prepend {address, class} to hidden list
     pause_media(class) if pause_on_close
-    hyprctl dispatch movetoworkspacesilent {hide_ws}
+    hyprctl dispatch hl.dsp.window.move({ workspace = hide_ws, follow = false })
 ```
+
+> Hyprland 0.56+ (Omarchy "Quattro") replaced the classic string dispatch
+> syntax (`killactive`, `movetoworkspacesilent ...`) with Lua expressions.
+> All `hyprctl dispatch` calls in this project use the `hl.dsp.window.*`
+> form since v1.12.0.
 
 ### SUPER+R (restore)
 
@@ -100,7 +106,7 @@ hypr-restore-window
   [Hide mode]
     sync_hidden(hide_ws)
     pop first entry from hidden list
-    hyprctl dispatch movetoworkspace e+0,address:{addr}
+    hyprctl dispatch hl.dsp.window.move({ workspace = "e+0", window = "address:{addr}" })
 ```
 
 ---
@@ -139,21 +145,36 @@ Uses `playerctl -l` to find active media players. Filters to those whose name st
 
 ## Install / Uninstall Flow
 
+Both the AUR-activated commands and the git-clone `install.sh`/`uninstall.sh`
+first check for `~/.config/hypr/hyprland.lua`. If it exists (Omarchy
+"Quattro"/Hyprland 0.56+), bindings are written to/removed from
+`~/.config/hypr/bindings.lua` in Lua syntax (`hl.unbind(...)` / `o.bind(...)`,
+marker `-- Window Restore`). Otherwise they target the classic
+`~/.config/hypr/bindings.conf` (`unbind = ...` / `bindd = ...`, marker
+`# Window Restore`). `uninstall.sh` and `omarchy-uninstall-window-restore`
+check **both** files unconditionally, so a leftover block from before an
+Omarchy upgrade still gets cleaned up.
+
 ### `omarchy-install-window-restore`
 
 Run by the user after AUR install. Also auto-triggered on every upgrade by the alpm hook.
 
 1. Copies `hypr-*` scripts from `/usr/share/omarchy-window-restore-git/bin/` to `~/.local/bin/`
-2. Appends keybindings block to `~/.config/hypr/bindings.conf` (idempotent)
+2. Detects Lua vs `.conf` mode, appends the keybinding block to the right file in the right syntax (idempotent)
 3. Creates default `~/.cache/hypr-restore-config.json` (idempotent)
 4. Installs pacman remove hook to `/etc/pacman.d/hooks/` via sudo
 
 ### `omarchy-uninstall-window-restore`
 
 1. Removes `hypr-*` scripts from `~/.local/bin/`
-2. Removes the `# Window Restore` block from `~/.config/hypr/bindings.conf` via inline Python
+2. Removes the Window Restore block from `bindings.lua` and/or `bindings.conf` (whichever has it) via inline Python
 3. Removes the pacman hook
 4. Deletes all cache files
+
+### `install.sh` / `uninstall.sh` (git-clone path)
+
+Same Lua-detection and keybinding logic as the AUR commands above, minus the
+pacman hook step (there is no package to hook into for a manual clone).
 
 ### ALPM Hooks
 

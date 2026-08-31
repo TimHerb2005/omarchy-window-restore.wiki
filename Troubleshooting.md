@@ -43,9 +43,12 @@ The fix reads the real AppImage path from `$APPIMAGE` environment variable inste
    - Press `SUPER+K` → search for "Restore" or "Close window"
    - Or run: `hyprctl -j binds | python3 -c "import json,sys; [print(b['key'],b.get('description','')) for b in json.load(sys.stdin)]"`
 
-2. Check `~/.config/hypr/bindings.conf`:
+2. Check the keybindings file. Since Omarchy "Quattro" (Hyprland 0.56+),
+   Hyprland loads `bindings.lua` instead of `bindings.conf` when
+   `~/.config/hypr/hyprland.lua` exists — check whichever one applies:
    ```bash
-   grep -A20 "Window Restore" ~/.config/hypr/bindings.conf
+   grep -A20 "Window Restore" ~/.config/hypr/bindings.lua   # Quattro
+   grep -A20 "Window Restore" ~/.config/hypr/bindings.conf  # older Omarchy
    ```
 
 3. Re-run the installer (idempotent — safe to run again):
