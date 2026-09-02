@@ -37,6 +37,24 @@ The fix reads the real AppImage path from `$APPIMAGE` environment variable inste
 
 ---
 
+## SUPER+D and SUPER+ALT+R do nothing (SUPER+W / SUPER+R still work)
+
+This was a bug fixed in **v1.14.0**. Omarchy "Quattro" removed Walker as the
+system menu and replaced it with a native Quickshell menu — the
+`omarchy-launch-walker` command that the settings and picker menus depended
+on no longer exists on Quattro, so both menus silently failed while the
+non-menu bindings (close/restore, which don't open a menu) kept working.
+
+**Fix:** Update to v1.14.0 or later:
+```bash
+yay -Syu omarchy-window-restore-git   # AUR install
+# or
+cd omarchy-window-restore && git pull && bash install.sh   # git-clone install
+```
+No keybinding changes are needed — this only touches how the menus are drawn internally (`omarchy-menu-select`/`omarchy-menu-input` instead of Walker).
+
+---
+
 ## Keybinding does not respond
 
 1. Check if the binding is active:

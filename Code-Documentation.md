@@ -10,7 +10,7 @@ omarchy-window-restore/
 │   ├── hypr-close-window           # SUPER+W handler
 │   ├── hypr-restore-window         # SUPER+R handler
 │   ├── hypr-restore-all            # SUPER+SHIFT+R handler
-│   ├── hypr-restore-picker         # SUPER+ALT+R handler (walker menu)
+│   ├── hypr-restore-picker         # SUPER+ALT+R handler (Omarchy menu)
 │   ├── hypr-restore-settings       # SUPER+D handler (settings menu)
 │   ├── omarchy-install-window-restore   # Activates feature per user
 │   └── omarchy-uninstall-window-restore # Removes feature per user
@@ -189,7 +189,9 @@ The remove hook is installed outside the package (via sudo) because hooks belong
 
 ## Settings Menu (`hypr-restore-settings`)
 
-Uses [walker](https://github.com/abenz1267/walker) in `--dmenu` mode as the UI layer.
+Uses Omarchy's built-in menu (`omarchy-menu-select` for choices, `omarchy-menu-input` for freeform text) as the UI layer. Both are thin wrappers around the `omarchy.menu` Quickshell plugin — see `/usr/share/omarchy/bin/omarchy-menu-select`.
+
+Before Omarchy "Quattro", this used [walker](https://github.com/abenz1267/walker) in `--dmenu` mode via `omarchy-launch-walker`. Quattro dropped Walker entirely in favor of the native Quickshell menu, and `omarchy-launch-walker` no longer exists — v1.14.0 ported `pick()`/`input_text()` (in `hypr-restore-settings`) and `show_picker()` (in `hypr-restore-picker`) to the new commands.
 
 ### Menu Structure
 
@@ -205,7 +207,7 @@ main() - loops until ESC
   Bug report   - menu_bugreport()
 ```
 
-ESC in walker `--dmenu` returns an empty string. Each loop checks `if not selected: return`.
+ESC (or closing the menu without picking) makes `omarchy-menu-select`/`omarchy-menu-input` exit non-zero with empty output; `pick()`/`input_text()` turn that into `""`. Each loop checks `if not selected: return`.
 
 Config values are re-read at the top of each loop iteration so changes show immediately.
 
