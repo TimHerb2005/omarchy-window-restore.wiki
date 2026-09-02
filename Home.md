@@ -23,6 +23,16 @@ That's it. Hyprland reloads automatically — no restart needed.
 | `SUPER+D` | Settings (mode, config, bug report) |
 | `SUPER+ALT+W` | Close permanently *(no history)* |
 
+## Native Quickshell Plugin (Omarchy "Quattro")
+
+On Quattro, `SUPER+D`/`SUPER+ALT+R` can open themed Quickshell overlays instead of the CLI menus above, plus a "Window Restore" entry in the Omarchy menu:
+
+```bash
+bash plugin/extras/install.sh
+```
+
+It's optional and layers on top of the base install — see [`plugin/README.md`](https://github.com/TimHerb2005/omarchy-window-restore/blob/main/plugin/README.md).
+
 ## Wiki Pages
 
 | Page | Description |

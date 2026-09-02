@@ -211,6 +211,12 @@ ESC (or closing the menu without picking) makes `omarchy-menu-select`/`omarchy-m
 
 Config values are re-read at the top of each loop iteration so changes show immediately.
 
+### v1.15.0: direct CLI subcommands + Quickshell plugin
+
+Each `menu_*()` function's mutation (the part after the `pick()`/`input_text()` call) is factored into a pure `apply_*()` function — e.g. `menu_max()` calls `apply_max(config, n)`, which does the actual validation/save/notify. `hypr-restore-settings` also takes direct subcommands (`set-mode`, `set-max`, `add-exclusion`, `remove-exclusion`, `set-pause`, `set-notify`, `set-workspace`, `bugreport` — see `cli_main()`) that call the same `apply_*()` functions with a value already collected elsewhere, and `hypr-restore-picker` takes `--restore <index>` the same way.
+
+This exists for `plugin/`, an optional Quickshell plugin (`plugin/extras/install.sh`) that renders its own overlay UI — reading `~/.cache/hypr-restore-*` reactively via `FileView` — and calls these subcommands instead of going through `omarchy-menu-select`/`omarchy-menu-input`. The plain interactive CLI (no arguments) is untouched, so a keybinding-only install behaves exactly as before.
+
 ---
 
 ## PKGBUILD / AUR
